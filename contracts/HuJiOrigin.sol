@@ -24,4 +24,11 @@ contract HuJiOrigin is ERC721, Ownable {
     event CraftsmanVerified(address indexed craftsman, string profileURI);
 
     constructor(address initialOwner) ERC721("HuJi Origin Teapot", "HUJI") Ownable(initialOwner) {}
+
+    function verifyCraftsman(address craftsman, string calldata profileURI) external onlyOwner {
+        require(bytes(profileURI).length > 0, "profile URI required");
+        verifiedCraftsman[craftsman] = true;
+        craftsmanProfile[craftsman] = profileURI;
+        emit CraftsmanVerified(craftsman, profileURI);
+    }
 }

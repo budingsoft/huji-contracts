@@ -31,4 +31,57 @@ contract HuJiOrigin is ERC721, Ownable {
         craftsmanProfile[craftsman] = profileURI;
         emit CraftsmanVerified(craftsman, profileURI);
     }
+
+    modifier onlyVerifiedCraftsman() {
+        require(verifiedCraftsman[msg.sender], "not a verified craftsman");
+        _;
+    }
+
+    function mintTeapot(
+        bytes32 featureHash,
+        bytes32 photoHash,
+        uint16  batchNumber,
+        string calldata clayType,
+        uint16  firingTemp
+    ) external onlyVerifiedCraftsman returns (uint256 tokenId) {
+        tokenId = _nextTokenId++;
+        teapots[tokenId] = TeapotRecord({
+            featureHash: featureHash,
+            photoHash:   photoHash,
+            craftsman:   msg.sender,
+            mintedAt:    uint64(block.timestamp),
+            batchNumber: batchNumber,
+            clayType:    clayType,
+            firingTemp:  firingTemp
+        });
+        _safeMint(msg.sender, tokenId);
+        emit TeapotMinted(tokenId, msg.sender, featureHash);
+    }
+
+    struct TeapotInput {
+        bytes32 featureHash;
+        bytes32 photoHash;
+        uint16  batchNumber;
+        string  clayType;
+        uint16  firingTemp;
+    }
+
+    function batchMint(TeapotInput[] calldata inputs) external onlyVerifiedCraftsman returns (uint256[] memory ids) {
+        ids = new uint256[](inputs.length);
+        for (uint256 i = 0; i < inputs.length; i++) {
+            uint256 tokenId = _nextTokenId++;
+            teapots[tokenId] = TeapotRecord({
+                featureHash: inputs[i].featureHash,
+                photoHash:   inputs[i].photoHash,
+                craftsman:   msg.sender,
+                mintedAt:    uint64(block.timestamp),
+                batchNumber: inputs[i].batchNumber,
+                clayType:    inputs[i].clayType,
+                firingTemp:  inputs[i].firingTemp
+            });
+            _safeMint(msg.sender, tokenId);
+            emit TeapotMinted(tokenId, msg.sender, inputs[i].featureHash);
+            ids[i] = tokenId;
+        }
+    }
 }
